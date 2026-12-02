@@ -21,6 +21,60 @@ public class Main {
         Database.addBooks();
 
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
+        server.createContext("/reviews", exchange -> {
+            if (!"POST".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "text/plain; charset=UTF-8", "Method not allowed.");
+                return;
+            }
+
+            String sessionId = getSessionId(exchange);
+            String username = sessionId == null ? null : sessions.get(sessionId);
+
+            if (username == null) {
+                exchange.getResponseHeaders().set("Location", "/login");
+                exchange.sendResponseHeaders(303, -1);
+                exchange.close();
+                return;
+            }
+
+            String body = new String(
+                exchange.getRequestBody().readAllBytes(),
+                StandardCharsets.UTF_8
+            );
+            Map<String, String> form = parseForm(body);
+            int bookId;
+
+            try {
+                bookId = Integer.parseInt(form.getOrDefault("book_id", ""));
+            
+            } catch (NumberFormatException e) {
+                sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Invalid book ID.");
+                return;
+            }
+
+            String content = form.getOrDefault("content", "").trim();
+            if (content.isBlank()) {
+                sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Review content cannot be empty.");
+                return;
+            }
+
+            try {
+                boolean added = Database.addReview(username, bookId, content);
+
+                if (!added) {
+                    sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Could not add the review.");
+                    return;
+                }
+
+                exchange.getResponseHeaders().set("Location", "/book?id=" + bookId);
+                exchange.sendResponseHeaders(303, -1);
+                exchange.close();
+            } catch (SQLException e) {
+                e.printStackTrace();
+                sendResponse(exchange, 500, "text/plain; charset=UTF-8", "Could not save the review.");
+            }
+        });
+
         server.createContext("/book", exchange -> {
             if (!"GET".equals(exchange.getRequestMethod())) {
                 sendResponse(exchange, 405, "text/plain; charset=UTF-8", "Method not allowed.");
@@ -50,13 +104,31 @@ public class Main {
                 );
                 page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
                 page = page.replace("<!-- BOOK_DETAILS -->", details);
-                page = page.replace("<!-- REVIEWS -->", "<li>No reviews yet.</li>");
-                page = page.replace("<!-- REVIEW_FORM -->", "<p>The review form will be added in the next step.</p>");
+                page = page.replace("<!-- REVIEWS -->", Database.getReviewsHtml(bookId));
+
+                String sessionId = getSessionId(exchange);
+                String username = sessionId == null ? null : sessions.get(sessionId);
+
+                String reviewForm;
+                if (username == null) {
+                    reviewForm = "<p><a href=\"/login\">Sign in</a> to write a review.</p>";
+                } else {
+                    reviewForm = """
+                        <form action="/reviews" method="post">
+                            <input type="hidden" name="book_id" value="%d">
+                            <label for="content">Write a review</label>
+                            <textarea id="content" name="content" required></textarea>
+                            <button type="submit">Post review</button>
+                        </form>
+                        """.formatted(bookId);
+                }
+
+                page = page.replace("<!-- REVIEW_FORM -->", reviewForm);
 
                 sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
             } catch (SQLException | IOException e) {
                 e.printStackTrace();
-                sendResponse(exchange, 500, "text/plain; charset=UTF-8", "Could not load the book. Check the CMD for details.");
+                sendResponse(exchange, 500, "text/plain; charset=UTF-8", "Could not load the book.");
             }
         });
 

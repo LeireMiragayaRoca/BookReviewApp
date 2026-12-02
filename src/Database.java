@@ -149,6 +149,58 @@ public class Database {
         return null;
     }
 
+    public static boolean addReview(String username, int bookId, String content) throws SQLException {
+        String sql = """
+            INSERT INTO Reviews (user_id, book_id, content)
+            SELECT user_id, ?, ?
+            FROM Users
+            WHERE username = ?
+            """;
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, bookId);
+            statement.setString(2, content);
+            statement.setString(3, username);
+
+            return statement.executeUpdate() == 1;
+        }
+    }
+
+    public static String getReviewsHtml(int bookId) throws SQLException {
+        String sql = """
+            SELECT Users.username, Reviews.content, Reviews.created_at
+            FROM Reviews
+            JOIN Users ON Reviews.user_id = Users.user_id
+            WHERE Reviews.book_id = ?
+            ORDER BY Reviews.created_at DESC
+            """;
+
+        StringBuilder html = new StringBuilder();
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, bookId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    html.append("<li><strong>")
+                        .append(resultSet.getString("username"))
+                        .append("</strong> — ")
+                        .append(resultSet.getString("created_at"))
+                        .append("<p>")
+                        .append(resultSet.getString("content"))
+                        .append("</p></li>");
+                }
+            }
+        }
+
+        if (html.length() == 0) {
+            return "<li>No reviews yet.</li>";
+        }
+        return html.toString();
+    }
+    
     public static boolean registerUser(String username, String email, String password) throws SQLException {
         String sql = """
             INSERT INTO Users (username, email, password_hash)
