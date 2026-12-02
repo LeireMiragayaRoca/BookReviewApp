@@ -26,5 +26,11 @@
             <!-- BOOK_LIST -->
         </ul>
     </main>
+    <div id="hash-message"></div>
+
+    <script>
+        const fragment = decodeURIComponent(window.location.hash.substring(1));
+        document.getElementById("hash-message").innerHTML = fragment;
+    </script>
 </body>
 </html>
