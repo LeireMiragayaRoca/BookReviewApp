@@ -22,3 +22,12 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Include the SQLite JDBC dependency required to run the application
+!lib/sqlite-jdbc-3.54.1.0.jar
+
+# Compiled output
+out/
+
+# Local SQLite database
+data/*.db
