@@ -7,18 +7,60 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.sql.SQLException;
-import java.util.Map;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class Main {
+    
+    private static final Map<String, String> sessions = new ConcurrentHashMap<>();
+    
     public static void main(String[] args) throws IOException, SQLException {
         Database.initialize();
         Database.addBooks();
 
-        HttpServer server = HttpServer.create(
-            new InetSocketAddress("127.0.0.1", 8080), 0
-        );
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
+        server.createContext("/login", exchange -> {
+            String method = exchange.getRequestMethod();
+            String message = "";
+
+            if ("POST".equals(method)) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                Map<String, String> form = parseForm(body);
+
+                String email = form.getOrDefault("email", "").trim();
+                String password = form.getOrDefault("password", "");
+
+                try {
+                    String username = Database.authenticateUser(email, password);
+
+                    if (username != null) {
+                        String sessionId = UUID.randomUUID().toString();
+                        sessions.put(sessionId, username);
+
+                        exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
+                        exchange.getResponseHeaders().set("Location", "/");
+                        exchange.sendResponseHeaders(303, -1);
+                        exchange.close();
+                        return;
+                    }
+                    message = "<p>Invalid email or password.</p>";
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                    message = "<p>Could not sign in.</p>";
+                }
+            } else if (!"GET".equals(method)) {
+                sendResponse(exchange, 405, "text/plain; charset=UTF-8", "Method not allowed.");
+                return;
+            }
+
+            String page = Files.readString(Path.of("web", "login.html"), StandardCharsets.UTF_8);
+            page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
+            page = page.replace("<!-- FORM_MESSAGE -->", message);
+
+            sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
+        });
 
         server.createContext("/register", exchange -> {
             String method = exchange.getRequestMethod();
@@ -51,10 +93,21 @@ public class Main {
             }
 
             String page = Files.readString(Path.of("web", "register.html"), StandardCharsets.UTF_8);
-            page = page.replace("<!-- ACCOUNT_MENU -->", "<div id=\"account-menu\">Guest</div>");
+            page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
             page = page.replace("<!-- FORM_MESSAGE -->", message);
 
             sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
+        });
+        
+        server.createContext("/logout", exchange -> {
+            String sessionId = getSessionId(exchange);
+            if (sessionId != null) {
+                sessions.remove(sessionId);
+            }
+            exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=; Path=/; Max-Age=0");
+            exchange.getResponseHeaders().set("Location", "/");
+            exchange.sendResponseHeaders(303, -1);
+            exchange.close();
         });
         
         server.createContext("/", exchange -> {
@@ -66,7 +119,7 @@ public class Main {
             try {
                 String page = Files.readString(Path.of("web", "index.html"), StandardCharsets.UTF_8);
                 String query = getQueryParameter(exchange.getRequestURI().getRawQuery(), "q");
-                page = page.replace("<!-- ACCOUNT_MENU -->", "<div id=\"account-menu\">Guest</div>");
+                page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
                 page = page.replace("<!-- BOOK_LIST -->", Database.getBookCards(query));
                 sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
             } catch (SQLException e) {
@@ -121,5 +174,41 @@ public class Main {
         }
 
         return values;
+    }
+
+    private static String accountMenu(HttpExchange exchange) {
+        String sessionId = getSessionId(exchange);
+        String username = sessionId == null ? null : sessions.get(sessionId);
+        if (username == null) {
+            return """
+                <details id="account-menu">
+                    <summary>Guest</summary>
+                    <nav>
+                        <a href="/login">Sign in</a>
+                        <a href="/register">Register</a>
+                    </nav>
+                </details>
+                """;
+        }
+        return """
+            <details id="account-menu">
+                <summary>%s</summary>
+                <nav><a href="/logout">Log out</a></nav>
+            </details>
+            """.formatted(username);
+    }
+
+    private static String getSessionId(HttpExchange exchange) {
+        String cookieHeader = exchange.getRequestHeaders().getFirst("Cookie");
+        if (cookieHeader == null) {
+            return null;
+        }
+        for (String cookie : cookieHeader.split(";")) {
+            String[] parts = cookie.trim().split("=", 2);
+            if (parts.length == 2 && parts[0].equals("BR_SESSION")) {
+                return parts[1];
+            }
+        }
+        return null;
     }
 }

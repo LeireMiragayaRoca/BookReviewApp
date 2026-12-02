@@ -151,6 +151,27 @@ public class Database {
         }
     }
 
+    public static String authenticateUser(String email, String password) throws SQLException {
+        String sql = """
+            SELECT username
+            FROM Users
+            WHERE email = ? AND password_hash = ?
+            """;
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, email);
+            statement.setString(2, password);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return resultSet.getString("username");
+                }
+            }
+        }
+        return null;
+    }
+
     public static void main(String[] args) {
         try {
             initialize();
