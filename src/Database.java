@@ -1,5 +1,7 @@
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
@@ -50,9 +52,54 @@ public class Database {
         }
     }
 
+    public static void addBooks() throws SQLException {
+        try (Connection connection = connect();
+            Statement statement = connection.createStatement();
+            ResultSet resultSet = statement.executeQuery("SELECT COUNT(*) FROM Books")) {
+            resultSet.next();
+
+            // Keep the sample data from being inserted again on later runs.
+            if (resultSet.getInt(1) > 0) {
+                return;
+            }
+        }
+
+        String[][] books = {
+            // Description source: Penguin, Anne of Green Gables
+            // https://www.penguinrandomhouse.com/books/836122/anne-of-green-gables-by-l-m-montgomery/
+            {"Anne of Green Gables", "Lucy Maud Montgomery", "Imaginative, irrepressible, and always getting into scrapes, no one quite knows what to make of the red-haired orphan Anne when she arrives in Avonlea to live at Green Gables."},
+            // Description source: Penguin, Anne of Avonlea
+            // https://www.penguin.co.uk/books/59909/anne-of-avonlea-by-montgomery-l-m/9780241736425
+            {"Anne of Avonlea", "Lucy Maud Montgomery", "Now Anne is half past sixteen and she's ready to begin a new life teaching in her old school."},
+            // Description source: Penguin, Anne of the Island
+            // https://www.penguin.co.uk/books/133348/anne-of-the-island-by-montgomery-l-m/9780241736630
+            {"Anne of the Island", "Lucy Maud Montgomery", "As her childhood friends get married and move away, Anne too leaves Prince Edward Island for college in Kingsport."},
+            // Description source: Simon & Schuster, City of Bones
+            // https://www.simonandschuster.com/books/City-of-Bones/Cassandra-Clare/The-Mortal-Instruments/9781416914280
+            {"City of Bones", "Cassandra Clare", "A simple night out with her best friend, Simon, transforms into a nightmare when fifteen-year-old Clary Fray witnesses a murder at the Pandemonium Club."},
+            // Description source: Simon & Schuster, City of Ashes
+            // https://www.simonandschuster.com/books/City-of-Ashes/Cassandra-Clare/The-Mortal-Instruments/9781481455978
+            {"City of Ashes", "Cassandra Clare", "Clary Fray just wishes that her life would go back to normal. But what’s normal when you’re a demon-slaying Shadowhunter, your mother is in a magically induced coma, and you can suddenly see Downworlders like werewolves, vampires, and faeries?"},
+            // Description source: Simon & Schuster, City of Glass
+            // https://www.simonandschuster.com/books/City-of-Glass/Cassandra-Clare/The-Mortal-Instruments/9781481455985
+            {"City of Glass", "Cassandra Clare", "To save her mother’s life, Clary must travel to the City of Glass, the ancestral home of the Shadowhunters—never mind that entering the city without permission is against the Law, and breaking the Law could mean death."}
+        };
+        String sql = "INSERT INTO Books (title, author, description) VALUES (?, ?, ?)";
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            for (String[] book : books) {
+                statement.setString(1, book[0]);
+                statement.setString(2, book[1]);
+                statement.setString(3, book[2]);
+                statement.executeUpdate();
+            }
+        }
+    }
     public static void main(String[] args) {
         try {
             initialize();
+            addBooks();
         } catch (SQLException e) {
             System.out.println("Could not initialise the database.");
             e.printStackTrace();
