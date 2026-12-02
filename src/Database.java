@@ -96,6 +96,38 @@ public class Database {
             }
         }
     }
+
+    public static String getBookCards(String searchTerm) throws SQLException {
+        String sql = "SELECT title, author FROM Books";
+
+        if (searchTerm != null && !searchTerm.isBlank()) {
+            sql += " WHERE title LIKE '%" + searchTerm + "%' OR author LIKE '%" + searchTerm + "%'";
+        }
+        sql += " ORDER BY title";
+
+        StringBuilder html = new StringBuilder();
+        try (Connection connection = connect();
+            Statement statement = connection.createStatement();
+            ResultSet resultSet = statement.executeQuery(sql)) {
+
+            while (resultSet.next()) {
+                html.append("<li>");
+                html.append("<h2>")
+                    .append(resultSet.getString("title"))
+                    .append("</h2>");
+                html.append("<p>Author: ")
+                    .append(resultSet.getString("author"))
+                    .append("</p>");
+                html.append("</li>");
+            }
+        }
+
+        if (html.length() == 0) {
+            return "<li>No books found.</li>";
+        }
+        return html.toString();
+    }
+
     public static void main(String[] args) {
         try {
             initialize();
