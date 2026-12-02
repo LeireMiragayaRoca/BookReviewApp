@@ -21,6 +21,45 @@ public class Main {
         Database.addBooks();
 
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 8080), 0);
+        server.createContext("/book", exchange -> {
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                sendResponse(exchange, 405, "text/plain; charset=UTF-8", "Method not allowed.");
+                return;
+            }
+
+            String idValue = getQueryParameter(exchange.getRequestURI().getRawQuery(), "id");
+            int bookId;
+            try {
+                bookId = Integer.parseInt(idValue);
+            } catch (NumberFormatException | NullPointerException e) {
+                sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Invalid book ID.");
+                return;
+            }
+
+            try {
+                System.out.println("Loading book ID: " + bookId);
+                String details = Database.getBookDetailsHtml(bookId);
+
+                if (details == null) {
+                    sendResponse(exchange, 404, "text/plain; charset=UTF-8", "Book not found.");
+                    return;
+                }
+
+                String page = Files.readString(
+                    Path.of("web", "book.html"), StandardCharsets.UTF_8
+                );
+                page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
+                page = page.replace("<!-- BOOK_DETAILS -->", details);
+                page = page.replace("<!-- REVIEWS -->", "<li>No reviews yet.</li>");
+                page = page.replace("<!-- REVIEW_FORM -->", "<p>The review form will be added in the next step.</p>");
+
+                sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
+            } catch (SQLException | IOException e) {
+                e.printStackTrace();
+                sendResponse(exchange, 500, "text/plain; charset=UTF-8", "Could not load the book. Check the CMD for details.");
+            }
+        });
+
         server.createContext("/login", exchange -> {
             String method = exchange.getRequestMethod();
             String message = "";
@@ -109,7 +148,7 @@ public class Main {
             exchange.sendResponseHeaders(303, -1);
             exchange.close();
         });
-        
+
         server.createContext("/", exchange -> {
             if (!exchange.getRequestURI().getPath().equals("/")) {
                 sendResponse(exchange, 404, "text/plain; charset=UTF-8", "Not found.");

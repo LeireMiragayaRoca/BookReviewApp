@@ -98,7 +98,7 @@ public class Database {
     }
 
     public static String getBookCards(String searchTerm) throws SQLException {
-        String sql = "SELECT title, author FROM Books";
+        String sql = "SELECT book_id, title, author FROM Books";
 
         if (searchTerm != null && !searchTerm.isBlank()) {
             sql += " WHERE title LIKE '%" + searchTerm + "%' OR author LIKE '%" + searchTerm + "%'";
@@ -111,14 +111,13 @@ public class Database {
             ResultSet resultSet = statement.executeQuery(sql)) {
 
             while (resultSet.next()) {
-                html.append("<li>");
-                html.append("<h2>")
+                html.append("<li><a href=\"/book?id=")
+                    .append(resultSet.getInt("book_id"))
+                    .append("\"><h2>")
                     .append(resultSet.getString("title"))
-                    .append("</h2>");
-                html.append("<p>Author: ")
+                    .append("</h2><p>Author: ")
                     .append(resultSet.getString("author"))
-                    .append("</p>");
-                html.append("</li>");
+                    .append("</p></a></li>");
             }
         }
 
@@ -126,6 +125,28 @@ public class Database {
             return "<li>No books found.</li>";
         }
         return html.toString();
+    }
+
+    public static String getBookDetailsHtml(int bookId) throws SQLException {
+        String sql = """
+            SELECT title, author, description
+            FROM Books
+            WHERE book_id = ?
+            """;
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, bookId);
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                if (resultSet.next()) {
+                    return "<h1>" + resultSet.getString("title") + "</h1>"
+                        + "<p>Author: " + resultSet.getString("author") + "</p>"
+                        + "<p>" + resultSet.getString("description") + "</p>";
+                }
+            }
+        }
+        return null;
     }
 
     public static boolean registerUser(String username, String email, String password) throws SQLException {
