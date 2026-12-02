@@ -24,7 +24,7 @@ public class Database {
                 statement.execute("""
                     CREATE TABLE IF NOT EXISTS Users (
                         user_id INTEGER PRIMARY KEY,
-                        username TEXT NOT NULL,
+                        username TEXT NOT NULL UNIQUE,
                         email TEXT NOT NULL UNIQUE,
                         password_hash TEXT NOT NULL
                     )
@@ -126,6 +126,29 @@ public class Database {
             return "<li>No books found.</li>";
         }
         return html.toString();
+    }
+
+    public static boolean registerUser(String username, String email, String password) throws SQLException {
+        String sql = """
+            INSERT INTO Users (username, email, password_hash)
+            VALUES (?, ?, ?)
+            """;
+
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setString(1, username);
+            statement.setString(2, email);
+            statement.setString(3, password);
+
+            statement.executeUpdate();
+            return true;
+        } catch (SQLException e) {
+            if (e.getMessage() != null
+                    && e.getMessage().contains("UNIQUE constraint failed")) {
+                return false;
+            }
+            throw e;
+        }
     }
 
     public static void main(String[] args) {
