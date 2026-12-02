@@ -231,6 +231,11 @@ public class Main {
                 String page = Files.readString(Path.of("web", "index.html"), StandardCharsets.UTF_8);
                 String query = getQueryParameter(exchange.getRequestURI().getRawQuery(), "q");
                 page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
+                String searchMessage = "";
+                if (query != null && !query.isBlank()) {
+                    searchMessage = "<p>Search results for: " + query + "</p>";
+                }
+                page = page.replace("<!-- SEARCH_MESSAGE -->", searchMessage);
                 page = page.replace("<!-- BOOK_LIST -->", Database.getBookCards(query));
                 sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
             } catch (SQLException e) {
