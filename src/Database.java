@@ -122,9 +122,9 @@ public class Database {
                     html.append("<li class=\"book-card\"><a href=\"/book?id=")
                         .append(resultSet.getInt("book_id"))
                         .append("\"><h2>")
-                        .append(resultSet.getString("title"))
+                        .append(escapeHtml(resultSet.getString("title")))
                         .append("</h2><p>Author: ")
-                        .append(resultSet.getString("author"))
+                        .append(escapeHtml(resultSet.getString("author")))
                         .append("</p></a></li>");
                 }
             }
@@ -150,9 +150,9 @@ public class Database {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    return "<h1>" + resultSet.getString("title") + "</h1>"
-                        + "<p>Author: " + resultSet.getString("author") + "</p>"
-                        + "<p>" + resultSet.getString("description") + "</p>";
+                    return "<h1>" + escapeHtml(resultSet.getString("title")) + "</h1>"
+                        + "<p>Author: " + escapeHtml(resultSet.getString("author")) + "</p>"
+                        + "<p>" + escapeHtml(resultSet.getString("description")) + "</p>";
                 }
             }
         }
@@ -195,11 +195,11 @@ public class Database {
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
                     html.append("<li class=\"review-card\"><strong class=\"review-author\">")
-                        .append(resultSet.getString("username"))
+                        .append(escapeHtml(resultSet.getString("username")))
                         .append("</strong> - ")
-                        .append(resultSet.getString("created_at"))
+                        .append(escapeHtml(resultSet.getString("created_at")))
                         .append("<p>")
-                        .append(resultSet.getString("content"))
+                        .append(escapeHtml(resultSet.getString("content")))
                         .append("</p></li>");
                 }
             }
@@ -211,6 +211,19 @@ public class Database {
         return html.toString();
     }
     
+    public static String escapeHtml(String value) {
+        if (value == null) {
+            return "";
+        }
+
+        return value
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&#x27;");
+    }
+
     public static boolean registerUser(String username, String email, String password) throws SQLException {
         String sql = """
             INSERT INTO Users (username, email, password_hash)

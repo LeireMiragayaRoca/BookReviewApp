@@ -256,7 +256,7 @@ public class Main {
                 page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
                 String searchMessage = "";
                 if (query != null && !query.isBlank()) {
-                    searchMessage = "<p class=\"message\">Search results for: " + query + "</p>";
+                    searchMessage = "<p class=\"message\">Search results for: " + Database.escapeHtml(query) + "</p>";
                 }
                 page = page.replace("<!-- SEARCH_MESSAGE -->", searchMessage);
                 page = page.replace("<!-- BOOK_LIST -->", Database.getBookCards(query));
@@ -334,7 +334,7 @@ public class Main {
                 <summary>%s</summary>
                 <nav><a href="/logout">Log out</a></nav>
             </details>
-            """.formatted(username);
+            """.formatted(Database.escapeHtml(username));
     }
 
     private static String getSessionId(HttpExchange exchange) {
