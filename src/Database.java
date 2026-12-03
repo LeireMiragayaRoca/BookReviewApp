@@ -100,30 +100,40 @@ public class Database {
     public static String getBookCards(String searchTerm) throws SQLException {
         String sql = "SELECT book_id, title, author FROM Books";
 
-        if (searchTerm != null && !searchTerm.isBlank()) {
-            sql += " WHERE title LIKE '%" + searchTerm + "%' OR author LIKE '%" + searchTerm + "%'";
+        boolean hasSearch = searchTerm != null && !searchTerm.isBlank();
+        if (hasSearch) {
+            sql += " WHERE title LIKE ? OR author LIKE ?";
         }
         sql += " ORDER BY title";
 
         StringBuilder html = new StringBuilder();
-        try (Connection connection = connect();
-            Statement statement = connection.createStatement();
-            ResultSet resultSet = statement.executeQuery(sql)) {
 
-            while (resultSet.next()) {
-                html.append("<li class=\"book-card\"><a href=\"/book?id=")
-                    .append(resultSet.getInt("book_id"))
-                    .append("\"><h2>")
-                    .append(resultSet.getString("title"))
-                    .append("</h2><p>Author: ")
-                    .append(resultSet.getString("author"))
-                    .append("</p></a></li>");
+        try (Connection connection = connect();
+            PreparedStatement statement = connection.prepareStatement(sql)) {
+
+            if (hasSearch) {
+                String pattern = "%" + searchTerm + "%";
+                statement.setString(1, pattern);
+                statement.setString(2, pattern);
+            }
+
+            try (ResultSet resultSet = statement.executeQuery()) {
+                while (resultSet.next()) {
+                    html.append("<li class=\"book-card\"><a href=\"/book?id=")
+                        .append(resultSet.getInt("book_id"))
+                        .append("\"><h2>")
+                        .append(resultSet.getString("title"))
+                        .append("</h2><p>Author: ")
+                        .append(resultSet.getString("author"))
+                        .append("</p></a></li>");
+                }
             }
         }
 
         if (html.length() == 0) {
             return "<li class=\"empty-state\">No books found.</li>";
         }
+
         return html.toString();
     }
 
