@@ -11,11 +11,27 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.logging.FileHandler;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import java.util.logging.SimpleFormatter;
 
 public class Main {
     
     private static final Map<String, String> sessions = new ConcurrentHashMap<>();
-    
+    private static final Logger LOGGER = Logger.getLogger(Main.class.getName());
+
+    static {
+        try {
+            Files.createDirectories(Path.of("logs"));
+            FileHandler fileHandler = new FileHandler("logs/bookreview.log", true);
+            fileHandler.setFormatter(new SimpleFormatter());
+            LOGGER.addHandler(fileHandler);
+            LOGGER.setUseParentHandlers(false);
+        } catch (IOException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
     public static void main(String[] args) throws IOException, SQLException {
         Database.initialize();
         Database.addBooks();
@@ -49,12 +65,14 @@ public class Main {
                 bookId = Integer.parseInt(form.getOrDefault("book_id", ""));
             
             } catch (NumberFormatException e) {
+                LOGGER.warning("Review submission rejected: invalid book ID");
                 sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Invalid book ID.");
                 return;
             }
 
             String content = form.getOrDefault("content", "").trim();
             if (content.isBlank()) {
+                LOGGER.warning("Review submission rejected: empty content");
                 sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Review content cannot be empty.");
                 return;
             }
@@ -66,13 +84,13 @@ public class Main {
                     sendResponse(exchange, 400, "text/plain; charset=UTF-8", "Could not add the review.");
                     return;
                 }
-
+                LOGGER.info("Review posted by user " + username + " for book ID " + bookId);
                 exchange.getResponseHeaders().set("Location", "/book?id=" + bookId);
                 applySecurityHeaders(exchange);
                 exchange.sendResponseHeaders(303, -1);
                 exchange.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                LOGGER.log(Level.SEVERE, "Could not save review", e);
                 sendResponse(exchange, 500, "text/plain; charset=UTF-8", "Could not save the review.");
             }
         });
@@ -93,7 +111,7 @@ public class Main {
             }
 
             try {
-                System.out.println("Loading book ID: " + bookId);
+                LOGGER.info("Loading book ID: " + bookId);
                 String details = Database.getBookDetailsHtml(bookId);
 
                 if (details == null) {
@@ -129,7 +147,7 @@ public class Main {
 
                 sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
             } catch (SQLException | IOException e) {
-                e.printStackTrace();
+                LOGGER.log(Level.SEVERE, "Could not load book", e);
                 sendResponse(exchange, 500, "text/plain; charset=UTF-8", "Could not load the book.");
             }
         });
@@ -149,6 +167,7 @@ public class Main {
                     String username = Database.authenticateUser(email, password);
 
                     if (username != null) {
+                        LOGGER.info("Successful login for user: " + username);
                         String sessionId = UUID.randomUUID().toString();
                         sessions.put(sessionId, username);
 
@@ -159,9 +178,10 @@ public class Main {
                         exchange.close();
                         return;
                     }
+                    LOGGER.warning("Failed login attempt");
                     message = "<p class=\"message message-error\">Invalid email or password.</p>";
                 } catch (SQLException e) {
-                    e.printStackTrace();
+                    LOGGER.log(Level.SEVERE, "Could not sign in", e);
                     message = "<p class=\"message message-error\">Could not sign in.</p>";
                 }
             } else if (!"GET".equals(method)) {
@@ -194,6 +214,7 @@ public class Main {
                     try {
                         boolean created = Database.registerUser(username, email, password);
                         if (created) {
+                            LOGGER.info("New account registered: " + username);
                             String sessionId = UUID.randomUUID().toString();
                             sessions.put(sessionId, username);
                             exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
@@ -203,9 +224,10 @@ public class Main {
                             exchange.close();
                             return;
                         }
+                        LOGGER.warning("Registration rejected: duplicate username or email");
                         message = "<p class=\"message message-error\">That username or email is already in use.</p>";
                     } catch (SQLException e) {
-                        e.printStackTrace();
+                        LOGGER.log(Level.SEVERE, "Could not create account", e);
                         message = "<p class=\"message message-error\">Could not create the account.</p>";
                     }
                 }
@@ -224,7 +246,10 @@ public class Main {
         server.createContext("/logout", exchange -> {
             String sessionId = getSessionId(exchange);
             if (sessionId != null) {
-                sessions.remove(sessionId);
+                String username = sessions.remove(sessionId);
+                if (username != null) {
+                    LOGGER.info("User logged out: " + username);
+                }
             }
             exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=; Path=/; Max-Age=0");
             exchange.getResponseHeaders().set("Location", "/");
@@ -267,7 +292,7 @@ public class Main {
                 page = page.replace("<!-- BOOK_LIST -->", Database.getBookCards(query));
                 sendResponse(exchange, 200, "text/html; charset=UTF-8", page);
             } catch (SQLException e) {
-                e.printStackTrace();
+                LOGGER.log(Level.SEVERE, "Could not load book catalogue", e);
                 sendResponse(
                     exchange, 500, "text/plain; charset=UTF-8",
                     "Could not load the book catalogue."

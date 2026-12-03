@@ -31,3 +31,6 @@ out/
 
 # Local SQLite database
 data/*.db
+
+# Application runtime logs
+/logs/
