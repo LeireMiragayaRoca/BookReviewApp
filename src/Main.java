@@ -32,6 +32,7 @@ public class Main {
 
             if (username == null) {
                 exchange.getResponseHeaders().set("Location", "/login");
+                applySecurityHeaders(exchange);
                 exchange.sendResponseHeaders(303, -1);
                 exchange.close();
                 return;
@@ -67,6 +68,7 @@ public class Main {
                 }
 
                 exchange.getResponseHeaders().set("Location", "/book?id=" + bookId);
+                applySecurityHeaders(exchange);
                 exchange.sendResponseHeaders(303, -1);
                 exchange.close();
             } catch (SQLException e) {
@@ -152,6 +154,7 @@ public class Main {
 
                         exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
                         exchange.getResponseHeaders().set("Location", "/");
+                        applySecurityHeaders(exchange);
                         exchange.sendResponseHeaders(303, -1);
                         exchange.close();
                         return;
@@ -195,6 +198,7 @@ public class Main {
                             sessions.put(sessionId, username);
                             exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
                             exchange.getResponseHeaders().set("Location", "/");
+                            applySecurityHeaders(exchange);
                             exchange.sendResponseHeaders(303, -1);
                             exchange.close();
                             return;
@@ -224,6 +228,7 @@ public class Main {
             }
             exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=; Path=/; Max-Age=0");
             exchange.getResponseHeaders().set("Location", "/");
+            applySecurityHeaders(exchange);
             exchange.sendResponseHeaders(303, -1);
             exchange.close();
         });
@@ -291,7 +296,20 @@ public class Main {
         return null;
     }
 
+    private static void applySecurityHeaders(HttpExchange exchange) {
+        exchange.getResponseHeaders().set(
+            "Content-Security-Policy",
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+                + "img-src 'self' data:; object-src 'none'; base-uri 'self'; "
+                + "frame-ancestors 'none'; form-action 'self'"
+        );
+        exchange.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
+        exchange.getResponseHeaders().set("X-Frame-Options", "DENY");
+        exchange.getResponseHeaders().set("Referrer-Policy", "no-referrer");
+    }
+
     private static void sendResponse(HttpExchange exchange, int status, String contentType, String body) throws IOException {
+        applySecurityHeaders(exchange);
         byte[] response = body.getBytes(StandardCharsets.UTF_8);
         exchange.getResponseHeaders().set("Content-Type", contentType);
         exchange.sendResponseHeaders(status, response.length);
