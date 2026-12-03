@@ -111,7 +111,7 @@ public class Database {
             ResultSet resultSet = statement.executeQuery(sql)) {
 
             while (resultSet.next()) {
-                html.append("<li><a href=\"/book?id=")
+                html.append("<li class=\"book-card\"><a href=\"/book?id=")
                     .append(resultSet.getInt("book_id"))
                     .append("\"><h2>")
                     .append(resultSet.getString("title"))
@@ -122,7 +122,7 @@ public class Database {
         }
 
         if (html.length() == 0) {
-            return "<li>No books found.</li>";
+            return "<li class=\"empty-state\">No books found.</li>";
         }
         return html.toString();
     }
@@ -184,9 +184,9 @@ public class Database {
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 while (resultSet.next()) {
-                    html.append("<li><strong>")
+                    html.append("<li class=\"review-card\"><strong class=\"review-author\">")
                         .append(resultSet.getString("username"))
-                        .append("</strong> — ")
+                        .append("</strong> - ")
                         .append(resultSet.getString("created_at"))
                         .append("<p>")
                         .append(resultSet.getString("content"))
@@ -196,7 +196,7 @@ public class Database {
         }
 
         if (html.length() == 0) {
-            return "<li>No reviews yet.</li>";
+            return "<li class=\"empty-state\">No reviews yet.</li>";
         }
         return html.toString();
     }

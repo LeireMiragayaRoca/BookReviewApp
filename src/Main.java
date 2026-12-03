@@ -111,10 +111,10 @@ public class Main {
 
                 String reviewForm;
                 if (username == null) {
-                    reviewForm = "<p><a href=\"/login\">Sign in</a> to write a review.</p>";
+                    reviewForm = "<p class=\"message\"><a href=\"/login\">Sign in</a> to write a review.</p>";
                 } else {
                     reviewForm = """
-                        <form action="/reviews" method="post">
+                        <form class="review-form" action="/reviews" method="post">
                             <input type="hidden" name="book_id" value="%d">
                             <label for="content">Write a review</label>
                             <textarea id="content" name="content" required></textarea>
@@ -156,10 +156,10 @@ public class Main {
                         exchange.close();
                         return;
                     }
-                    message = "<p>Invalid email or password.</p>";
+                    message = "<p class=\"message message-error\">Invalid email or password.</p>";
                 } catch (SQLException e) {
                     e.printStackTrace();
-                    message = "<p>Could not sign in.</p>";
+                    message = "<p class=\"message message-error\">Could not sign in.</p>";
                 }
             } else if (!"GET".equals(method)) {
                 sendResponse(exchange, 405, "text/plain; charset=UTF-8", "Method not allowed.");
@@ -186,16 +186,16 @@ public class Main {
                 String password = form.getOrDefault("password", "");
 
                 if (username.isBlank() || email.isBlank() || password.isBlank()) {
-                    message = "<p>Please complete all fields.</p>";
+                    message = "<p class=\"message message-error\">Please complete all fields.</p>";
                 } else {
                     try {
                         boolean created = Database.registerUser(username, email, password);
                         message = created
-                            ? "<p>Account created.</p>"
-                            : "<p>That username or email is already in use.</p>";
+                            ? "<p class=\"message message-success\">Account created.</p>"
+                            : "<p class=\"message message-error\">That username or email is already in use.</p>";
                     } catch (SQLException e) {
                         e.printStackTrace();
-                        message = "<p>Could not create the account.</p>";
+                        message = "<p class=\"message message-error\">Could not create the account.</p>";
                     }
                 }
             } else if (!"GET".equals(method)) {
@@ -221,6 +221,22 @@ public class Main {
             exchange.close();
         });
 
+        server.createContext("/style.css", exchange -> {
+            if (!"GET".equals(exchange.getRequestMethod())) {
+                sendResponse(
+                    exchange, 405, "text/plain; charset=UTF-8",
+                    "Method not allowed."
+                );
+                return;
+            }
+
+            String css = Files.readString(
+                Path.of("web", "style.css"),
+                StandardCharsets.UTF_8
+            );
+            sendResponse(exchange, 200, "text/css; charset=UTF-8", css);
+        });
+        
         server.createContext("/", exchange -> {
             if (!exchange.getRequestURI().getPath().equals("/")) {
                 sendResponse(exchange, 404, "text/plain; charset=UTF-8", "Not found.");
@@ -233,7 +249,7 @@ public class Main {
                 page = page.replace("<!-- ACCOUNT_MENU -->", accountMenu(exchange));
                 String searchMessage = "";
                 if (query != null && !query.isBlank()) {
-                    searchMessage = "<p>Search results for: " + query + "</p>";
+                    searchMessage = "<p class=\"message\">Search results for: " + query + "</p>";
                 }
                 page = page.replace("<!-- SEARCH_MESSAGE -->", searchMessage);
                 page = page.replace("<!-- BOOK_LIST -->", Database.getBookCards(query));

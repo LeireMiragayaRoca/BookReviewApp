@@ -1,0 +1,374 @@
+:root {
+    --parchment: #F4EDE0;
+    --cream: #FFFCF5;
+    --ink: #2F241D;
+    --faded-ink: #6B5A4E;
+    --linen: #D8C9AE;
+    --brass: #A47C3B;
+    --oxblood: #7A2E2E;
+    --burgundy: #561D20;
+    --green: #2F5245;
+    --focus: #1F6694;
+    --sage: #E5EEE3;
+    --rose: #F6E3DF;
+
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --radius: 6px;
+    --shadow: 0 2px 8px rgba(47, 36, 29, 0.08);
+}
+
+/* Base */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--parchment);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+h1,
+h2 {
+    font-family: var(--serif);
+    line-height: 1.25;
+}
+
+h1 {
+    font-size: clamp(1.6rem, 5vw, 2.25rem);
+    margin: 0 0 1rem;
+}
+
+h2 {
+    font-size: 1.35rem;
+}
+
+a {
+    color: var(--green);
+    text-underline-offset: 0.2em;
+}
+
+a:hover {
+    color: var(--burgundy);
+}
+
+:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 3px;
+}
+
+/* Layout */
+header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    padding: 1rem max(1rem, calc((100% - 68rem) / 2));
+    background: var(--cream);
+    border-bottom: 3px double var(--brass);
+}
+
+header > a {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    font-weight: bold;
+}
+
+main {
+    width: min(100% - 2rem, 68rem);
+    margin: 2rem auto;
+}
+
+/* Search */
+header form[role="search"] {
+    display: flex;
+    flex: 1 1 20rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+}
+
+header form[role="search"] input {
+    flex: 1 1 10rem;
+    width: auto;
+}
+
+/* Forms and buttons */
+label {
+    font-weight: 600;
+}
+
+input,
+textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0.65rem 0.75rem;
+    border: 1px solid var(--faded-ink);
+    border-radius: var(--radius);
+    background: #FFFFFF;
+    color: var(--ink);
+    font: inherit;
+}
+
+textarea {
+    min-height: 8rem;
+    resize: vertical;
+}
+
+button {
+    padding: 0.65rem 1.2rem;
+    border: 1px solid var(--oxblood);
+    border-radius: var(--radius);
+    background: var(--oxblood);
+    color: var(--cream);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button:hover {
+    border-color: var(--burgundy);
+    background: var(--burgundy);
+}
+
+.auth-page {
+    max-width: 30rem;
+}
+
+.auth-form,
+.review-form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.25rem;
+    border: 1px solid var(--linen);
+    border-top: 4px solid var(--brass);
+    border-radius: var(--radius);
+    background: var(--cream);
+    box-shadow: var(--shadow);
+}
+
+.auth-form button {
+    margin-top: 0.5rem;
+}
+
+.review-form {
+    max-width: 44rem;
+    margin-top: 1.5rem;
+}
+
+.review-form button {
+    align-self: flex-start;
+}
+
+.form-footer {
+    text-align: center;
+}
+
+.back-link {
+    margin-top: 0;
+}
+
+/* Account menu */
+#account-menu {
+    position: relative;
+    margin-left: auto;
+    max-width: 100%;
+}
+
+#account-menu summary {
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--brass);
+    border-radius: var(--radius);
+    background: var(--parchment);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#account-menu summary:hover {
+    background: var(--linen);
+}
+
+#account-menu nav {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 10;
+    min-width: 10rem;
+    padding: 0.4rem;
+    border: 1px solid var(--linen);
+    border-radius: var(--radius);
+    background: var(--cream);
+    box-shadow: var(--shadow);
+}
+
+#account-menu nav a {
+    display: block;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--radius);
+}
+
+#account-menu nav a:hover {
+    background: var(--parchment);
+}
+
+/* Book catalogue */
+#book-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    gap: 1.25rem;
+    padding: 0;
+    list-style: none;
+}
+
+.book-card {
+    min-width: 0;
+    border: 1px solid var(--linen);
+    border-left: 6px solid var(--oxblood);
+    border-radius: var(--radius);
+    background: var(--cream);
+    box-shadow: var(--shadow);
+}
+
+.book-card:hover {
+    border-color: var(--brass);
+    border-left-color: var(--burgundy);
+}
+
+.book-card a {
+    display: block;
+    height: 100%;
+    padding: 1.25rem;
+    border-radius: var(--radius);
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.book-card h2 {
+    margin: 0 0 0.75rem;
+    color: var(--green);
+}
+
+.book-card a:hover h2 {
+    text-decoration: underline;
+}
+
+.book-card p {
+    margin: 0;
+    color: var(--faded-ink);
+}
+
+/* Book details */
+.book-details {
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid var(--linen);
+    border-left: 6px solid var(--oxblood);
+    border-radius: var(--radius);
+    background: var(--cream);
+    box-shadow: var(--shadow);
+}
+
+.book-details h1 {
+    margin-bottom: 0.25rem;
+}
+
+.book-details h1 + p {
+    margin-top: 0;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--linen);
+    color: var(--faded-ink);
+    font-family: var(--serif);
+    font-style: italic;
+}
+
+.book-details p:last-child {
+    max-width: 65ch;
+    margin-bottom: 0;
+}
+
+/* Reviews */
+.review-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    max-width: 44rem;
+    padding: 0;
+    list-style: none;
+}
+
+.review-card {
+    padding: 1rem 1.25rem;
+    border: 1px solid var(--linen);
+    border-radius: var(--radius);
+    background: var(--cream);
+    color: var(--faded-ink);
+    font-size: 0.875rem;
+}
+
+.review-author {
+    color: var(--oxblood);
+    font-family: var(--serif);
+    font-size: 1.05rem;
+}
+
+.review-card p {
+    margin: 0.75rem 0 0;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--linen);
+    color: var(--ink);
+    font-size: 1rem;
+    white-space: pre-line;
+}
+
+/* Messages and empty states */
+.message,
+#hash-message:not(:empty) {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--linen);
+    border-left: 4px solid var(--brass);
+    border-radius: var(--radius);
+    background: var(--cream);
+}
+
+.message-error {
+    border-color: var(--oxblood);
+    background: var(--rose);
+}
+
+.message-success {
+    border-color: var(--green);
+    background: var(--sage);
+}
+
+#hash-message:not(:empty) {
+    width: min(100% - 2rem, 68rem);
+    margin: 1rem auto;
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    padding: 1.5rem;
+    border: 1px dashed var(--brass);
+    border-radius: var(--radius);
+    color: var(--faded-ink);
+    text-align: center;
+}
+
+/* Small screens */
+@media (max-width: 30rem) {
+    header form[role="search"] label {
+        flex-basis: 100%;
+    }
+
+    .review-form button,
+    .auth-form button {
+        align-self: stretch;
+    }
+}
