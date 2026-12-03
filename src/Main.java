@@ -190,9 +190,16 @@ public class Main {
                 } else {
                     try {
                         boolean created = Database.registerUser(username, email, password);
-                        message = created
-                            ? "<p class=\"message message-success\">Account created.</p>"
-                            : "<p class=\"message message-error\">That username or email is already in use.</p>";
+                        if (created) {
+                            String sessionId = UUID.randomUUID().toString();
+                            sessions.put(sessionId, username);
+                            exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
+                            exchange.getResponseHeaders().set("Location", "/");
+                            exchange.sendResponseHeaders(303, -1);
+                            exchange.close();
+                            return;
+                        }
+                        message = "<p class=\"message message-error\">That username or email is already in use.</p>";
                     } catch (SQLException e) {
                         e.printStackTrace();
                         message = "<p class=\"message message-error\">Could not create the account.</p>";
@@ -236,7 +243,7 @@ public class Main {
             );
             sendResponse(exchange, 200, "text/css; charset=UTF-8", css);
         });
-        
+
         server.createContext("/", exchange -> {
             if (!exchange.getRequestURI().getPath().equals("/")) {
                 sendResponse(exchange, 404, "text/plain; charset=UTF-8", "Not found.");
