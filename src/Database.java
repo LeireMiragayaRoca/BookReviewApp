@@ -1,3 +1,4 @@
+import java.security.GeneralSecurityException;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -230,11 +231,18 @@ public class Database {
             VALUES (?, ?, ?)
             """;
 
+        String passwordHash;
+        try {
+            passwordHash = Pbkdf2.hash(password.toCharArray());
+        } catch (GeneralSecurityException e) {
+            throw new SQLException("Could not hash password.", e);
+        }
+        
         try (Connection connection = connect();
             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, username);
             statement.setString(2, email);
-            statement.setString(3, password);
+            statement.setString(3, passwordHash);
 
             statement.executeUpdate();
             return true;
@@ -249,19 +257,29 @@ public class Database {
 
     public static String authenticateUser(String email, String password) throws SQLException {
         String sql = """
-            SELECT username
+            SELECT username, password_hash
             FROM Users
-            WHERE email = ? AND password_hash = ?
+            WHERE email = ?
             """;
 
         try (Connection connection = connect();
             PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, email);
-            statement.setString(2, password);
 
             try (ResultSet resultSet = statement.executeQuery()) {
                 if (resultSet.next()) {
-                    return resultSet.getString("username");
+                    try {
+                        boolean passwordMatches = Pbkdf2.verify(
+                            password.toCharArray(),
+                            resultSet.getString("password_hash")
+                        );
+
+                        if (passwordMatches) {
+                            return resultSet.getString("username");
+                        }
+                    } catch (GeneralSecurityException e) {
+                        throw new SQLException("Could not verify password.", e);
+                    }
                 }
             }
         }
