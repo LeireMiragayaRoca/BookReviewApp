@@ -171,7 +171,7 @@ public class Main {
                         String sessionId = UUID.randomUUID().toString();
                         sessions.put(sessionId, username);
 
-                        exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
+                        exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/; HttpOnly; SameSite=Lax");
                         exchange.getResponseHeaders().set("Location", "/");
                         applySecurityHeaders(exchange);
                         exchange.sendResponseHeaders(303, -1);
@@ -217,7 +217,7 @@ public class Main {
                             LOGGER.info("New account registered: " + username);
                             String sessionId = UUID.randomUUID().toString();
                             sessions.put(sessionId, username);
-                            exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/");
+                            exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=" + sessionId + "; Path=/; HttpOnly; SameSite=Lax");
                             exchange.getResponseHeaders().set("Location", "/");
                             applySecurityHeaders(exchange);
                             exchange.sendResponseHeaders(303, -1);
@@ -251,7 +251,7 @@ public class Main {
                     LOGGER.info("User logged out: " + username);
                 }
             }
-            exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=; Path=/; Max-Age=0");
+            exchange.getResponseHeaders().add("Set-Cookie", "BR_SESSION=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax");
             exchange.getResponseHeaders().set("Location", "/");
             applySecurityHeaders(exchange);
             exchange.sendResponseHeaders(303, -1);
